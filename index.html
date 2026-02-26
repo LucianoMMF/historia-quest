@@ -28,6 +28,19 @@
             min-height: 100vh;
         }
 
+        #firebase-warning {
+            display: none;
+            width: 100%;
+            background: #ff4444;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            z-index: 200;
+        }
+
         /* Cabeçalho da Escola com SVG */
         .school-header {
             width: 100%;
@@ -155,7 +168,6 @@
             width: 100%;
         }
 
-        /* Coração preenchido com animação ao clicar */
         .pixel-heart {
             width: 30px;
             height: 30px;
@@ -195,7 +207,6 @@
             text-align: right;
         }
 
-        /* Botão de Partilha Email */
         .btn-share {
             background: #444;
             border: 2px solid #aaa;
@@ -277,7 +288,7 @@
             border: none;
         }
 
-        /* ABA DO PROFESSOR (BACKEND) */
+        /* ABA DO PROFESSOR */
         #login-screen {
             display: flex;
             flex-direction: column;
@@ -421,7 +432,6 @@
             align-items: center;
         }
 
-        /* Rodapé do Sistema */
         .app-footer {
             width: 100%;
             text-align: center;
@@ -448,17 +458,19 @@
 </head>
 <body>
 
-    <!-- Cabeçalho com o Logótipo desenhado em SVG -->
+    <div id="firebase-warning">
+        ⚠️ MODO OFFLINE / DEMONSTRAÇÃO ATIVADO ⚠️<br>
+        O banco de dados do Firebase não está configurado. O seu progresso não será guardado na internet.
+    </div>
+
     <header class="school-header">
         <svg class="school-logo-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-            <!-- Circulo exterior e mira -->
             <circle cx="60" cy="60" r="45" fill="none" stroke="#222" stroke-width="6"/>
             <line x1="5" y1="60" x2="25" y2="60" stroke="#222" stroke-width="6"/>
             <line x1="95" y1="60" x2="115" y2="60" stroke="#222" stroke-width="6"/>
             <line x1="60" y1="5" x2="60" y2="25" stroke="#222" stroke-width="6"/>
             <line x1="60" y1="95" x2="60" y2="115" stroke="#222" stroke-width="6"/>
             
-            <!-- Cavaleiro Abstrato (Cor Dourada/Castanha) -->
             <path d="M 50,85 Q 40,60 55,45 Q 65,30 75,50 Q 70,70 60,85 Z" fill="#9C6B30"/>
             <path d="M 40,65 Q 30,55 35,45 Q 45,50 50,60 Z" fill="#9C6B30"/>
             <circle cx="65" cy="35" r="7" fill="#9C6B30"/>
@@ -503,7 +515,7 @@
                 <h2>PAINEL DE CONTROLO</h2>
                 <button class="action-btn" onclick="logout()" style="margin-bottom: 20px;">SAIR</button>
                 
-                <h3>Atribuir Pontos (Inserir Valor Direto)</h3>
+                <h3>Atribuir Pontos (Gravação Automática na Nuvem)</h3>
                 <div style="overflow-x: auto;">
                     <table class="admin-table">
                         <thead>
@@ -541,12 +553,16 @@
         </div>
     </div>
 
-    <!-- Rodapé -->
     <footer class="app-footer">
         Desenvolvido por António Filho - História, com o Gemini - 2025/2026
     </footer>
 
-    <script>
+    <!-- LÓGICA DO SISTEMA E INTEGRAÇÃO FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         const initialStudents = [
             { id: 1, name64: "QWZvbnNvJTIwQyVDMyVBOXNhciUyMENhbGRlaXJhJTIwUGFycmE=", acronym: "ACCP_🚀", ch: 0, tf: 0, tpc: 0 },
             { id: 2, name64: "QWZvbnNvJTIwTHUlQzMlQURzJTIwUm9zZWlybw==", acronym: "ALR_⚽", ch: 0, tf: 0, tpc: 0 },
@@ -581,7 +597,7 @@
                 id: 1,
                 date: new Date().toLocaleDateString('pt-PT'),
                 title: "Bem-vindos à Gamificação!",
-                content: "Iniciamos hoje o nosso sistema de pontos. Participem nas aulas, tratem bem as fontes históricas e não se esqueçam dos TPC. Boa sorte a todos os jogadores!",
+                content: "Iniciamos hoje o nosso sistema de pontos online. Participem nas aulas, tratem bem as fontes históricas e não se esqueçam dos TPC. Boa sorte a todos os jogadores!",
                 isActive: true
             }
         ];
@@ -590,49 +606,139 @@
         let blogPosts = [];
         let isTeacher = false;
         let editingPostId = null;
+        let db, auth, appId;
+        let isOfflineMode = false;
 
         const TEACHER_BANANAS = "aGlzdG9yaWFANzQ=";
 
-        function initApp() {
-            const savedStudents = localStorage.getItem('hq_students');
+        // Função para detetar o ambiente e definir a configuração correta
+        const getFirebaseConfig = () => {
+            // Se estiver a rodar no ambiente interativo, usa as configurações injetadas automaticamente
+            if (typeof __firebase_config !== 'undefined') {
+                return JSON.parse(__firebase_config);
+            }
             
-            if (savedStudents) {
-                let parsedStudents = JSON.parse(savedStudents);
-                parsedStudents.forEach(student => {
-                    if (!student.acronym) {
-                        const originalInfo = initialStudents.find(s => s.id === student.id);
-                        if (originalInfo) {
-                            student.acronym = originalInfo.acronym;
-                        }
-                    }
-                    if (student.name) {
-                        const originalInfo = initialStudents.find(s => s.id === student.id);
-                        if (originalInfo) {
-                            student.name64 = originalInfo.name64;
-                        }
-                        delete student.name;
+            // =========================================================================
+            // ATENÇÃO PROFESSOR: INSTRUÇÕES PARA O GITHUB PAGES
+            // Para que os dados sejam guardados no GitHub Pages, crie uma conta no 
+            // Firebase do Google, inicie um novo projeto Web e cole as suas chaves abaixo.
+            // =========================================================================
+            return {
+                    apiKey: "AIzaSyBZgLhqIITguiU9_sw8txo0TF5-KML_jbA",
+                    authDomain: "historia-quest-74.firebaseapp.com",
+                    projectId: "historia-quest-74",
+                    storageBucket: "historia-quest-74.firebasestorage.app",
+                    messagingSenderId: "629837790596",
+                    appId: "1:629837790596:web:209649816ca2a0b46a31d1",
+                    measurementId: "G-VLM9JL77QF"
+            };
+        };
+
+        const initFirebase = async () => {
+            try {
+                const firebaseConfig = getFirebaseConfig();
+                
+                // Verifica se as chaves reais foram inseridas para uso no GitHub
+                if (firebaseConfig.apiKey === "COLE_AQUI_A_SUA_API_KEY") {
+                    console.warn("Firebase não configurado. Entrando em modo offline.");
+                    isOfflineMode = true;
+                    document.getElementById('firebase-warning').style.display = 'block';
+                    
+                    // Carrega dados iniciais padrão
+                    students = JSON.parse(JSON.stringify(initialStudents));
+                    blogPosts = JSON.parse(JSON.stringify(initialPosts));
+                    renderAll();
+                    return;
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'historia-quest-74';
+
+                // Autenticação obrigatória antes de comunicar com o banco de dados
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // Assim que o utilizador estiver autenticado, começamos a escutar os dados
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        loadDataFromFirestore();
                     }
                 });
-                students = parsedStudents;
-            } else {
-                students = JSON.parse(JSON.stringify(initialStudents));
+
+            } catch (error) {
+                console.error("Erro ao inicializar Firebase:", error);
             }
+        };
 
-            const savedPosts = localStorage.getItem('hq_posts');
-            blogPosts = savedPosts ? JSON.parse(savedPosts) : JSON.parse(JSON.stringify(initialPosts));
+        function loadDataFromFirestore() {
+            // Caminho público rigoroso exigido pelas regras de segurança
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'historia_quest', 'turma_7_4');
+            
+            onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    // Fusão de dados para compatibilidade
+                    let loadedStudents = data.students || [];
+                    loadedStudents.forEach(student => {
+                        if (!student.acronym) {
+                            const originalInfo = initialStudents.find(s => s.id === student.id);
+                            if (originalInfo) student.acronym = originalInfo.acronym;
+                        }
+                        if (student.name) {
+                            const originalInfo = initialStudents.find(s => s.id === student.id);
+                            if (originalInfo) student.name64 = originalInfo.name64;
+                            delete student.name;
+                        }
+                    });
+                    
+                    students = loadedStudents.length > 0 ? loadedStudents : JSON.parse(JSON.stringify(initialStudents));
+                    blogPosts = data.blogPosts || JSON.parse(JSON.stringify(initialPosts));
+                } else {
+                    // Se for a primeira vez que entra, inicializa o documento online
+                    students = JSON.parse(JSON.stringify(initialStudents));
+                    blogPosts = JSON.parse(JSON.stringify(initialPosts));
+                    saveDataToFirestore();
+                }
+                
+                renderAll();
+                
+            }, (error) => {
+                console.error("Erro ao ler dados da nuvem:", error);
+            });
+        }
 
+        async function saveDataToFirestore() {
+            if (isOfflineMode) return; // Não tenta gravar se não houver Firebase configurado
+            if (!auth || !auth.currentUser) return;
+            
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'historia_quest', 'turma_7_4');
+            try {
+                await setDoc(docRef, {
+                    students: students,
+                    blogPosts: blogPosts
+                });
+            } catch (error) {
+                console.error("Erro ao gravar dados na nuvem:", error);
+            }
+        }
+
+        function renderAll() {
             renderStudentView();
             renderBlogView();
-            renderTeacherTable();
-            renderAdminBlogList();
+            if (isTeacher) {
+                renderTeacherTable();
+                renderAdminBlogList();
+            }
         }
 
-        function saveData() {
-            localStorage.setItem('hq_students', JSON.stringify(students));
-            localStorage.setItem('hq_posts', JSON.stringify(blogPosts));
-        }
-
-        function switchTab(tabName) {
+        // Expondo as funções para o HTML aceder
+        window.switchTab = function(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
 
@@ -640,26 +746,24 @@
             event.target.classList.add('active');
 
             if(tabName === 'students') renderStudentView();
-        }
+        };
 
         function getTotal(student) {
             return student.ch + student.tf + student.tpc;
         }
 
-        // Animação manual do coração para evitar spam de cliques
-        function animateHeart(element) {
+        window.animateHeart = function(element) {
             element.classList.add('beat');
             setTimeout(() => {
                 element.classList.remove('beat');
             }, 300);
-        }
+        };
 
-        // Função para partilhar os resultados do aluno via email
-        function shareProgress(acronym, total) {
+        window.shareProgress = function(acronym, total) {
             const subject = encodeURIComponent("O meu progresso no História Quest!");
             const body = encodeURIComponent(`Olá!\n\nEu sou o/a ${acronym} e já alcancei ${total}% no História Quest da turma 7.º 4!\n\nContinua a acompanhar a minha jornada rumo à vitória nas aulas de História.`);
             window.location.href = `mailto:?subject=${subject}&body=${body}`;
-        }
+        };
 
         function renderStudentView() {
             const container = document.getElementById('student-list-container');
@@ -677,20 +781,14 @@
                 const percentage = Math.min(100, total);
 
                 let barColor = '#00ffff'; 
-                if (percentage <= 19) {
-                    barColor = '#ff3333'; 
-                } else if (percentage <= 49) {
-                    barColor = '#ff9900'; 
-                } else if (percentage <= 74) {
-                    barColor = '#ffcc00'; 
-                } else if (percentage <= 89) {
-                    barColor = '#99ff66'; 
-                }
+                if (percentage <= 19) barColor = '#ff3333'; 
+                else if (percentage <= 49) barColor = '#ff9900'; 
+                else if (percentage <= 74) barColor = '#ffcc00'; 
+                else if (percentage <= 89) barColor = '#99ff66'; 
 
                 const card = document.createElement('div');
                 card.className = 'student-card';
                 
-                // SVG de Coração preenchido 
                 const heartSVG = `
                 <svg class="pixel-heart" viewBox="0 0 15 15" onclick="animateHeart(this)" title="Clica em mim!">
                     <path fill="#ff3333" d="M4,2 h2 v1 h-2 M9,2 h2 v1 h-2 M3,3 h4 v1 h-4 M8,3 h4 v1 h-4 M2,4 h11 v3 h-11 M3,7 h9 v1 h-9 M4,8 h7 v1 h-7 M5,9 h5 v1 h-5 M6,10 h3 v1 h-3 M7,11 h1 v1 h-1" />
@@ -778,7 +876,7 @@
             }
         }
 
-        function checkPassword() {
+        window.checkPassword = function() {
             const input = document.getElementById('teacher-pass').value;
             if (btoa(input) === TEACHER_BANANAS) {
                 isTeacher = true;
@@ -786,38 +884,35 @@
                 document.getElementById('teacher-dashboard').style.display = 'block';
                 document.getElementById('teacher-pass').value = '';
                 renderTeacherTable();
+                renderAdminBlogList();
             } else {
                 alert("Palavra-passe incorreta.");
             }
-        }
+        };
 
-        function logout() {
+        window.logout = function() {
             isTeacher = false;
             document.getElementById('login-screen').style.display = 'flex';
             document.getElementById('teacher-dashboard').style.display = 'none';
-        }
+        };
 
-        // Função nova para atualizar o score digitando diretamente
-        function updateScoreDirectly(id, category, value) {
+        window.updateScoreDirectly = function(id, category, value) {
             const student = students.find(s => s.id === id);
             if (student) {
                 let parsedVal = parseInt(value, 10);
-                if (isNaN(parsedVal) || parsedVal < 0) {
-                    parsedVal = 0;
-                }
+                if (isNaN(parsedVal) || parsedVal < 0) parsedVal = 0;
                 student[category] = parsedVal;
-                saveData();
+                saveDataToFirestore();
+                
+                // Atualiza a vista local imediatamente para feedback
                 renderTeacherTable(); 
                 renderStudentView(); 
             }
-        }
+        };
 
         function decodeStudentName(name64) {
-            try {
-                return decodeURIComponent(atob(name64));
-            } catch (e) {
-                return "Erro ao ler nome";
-            }
+            try { return decodeURIComponent(atob(name64)); } 
+            catch (e) { return "Erro ao ler nome"; }
         }
 
         function renderTeacherTable() {
@@ -838,22 +933,16 @@
                         ${decodedName}
                         <div class="admin-acronym">${student.acronym}</div>
                     </td>
-                    <td>
-                        <input type="number" class="score-input" value="${student.ch}" min="0" onchange="updateScoreDirectly(${student.id}, 'ch', this.value)">
-                    </td>
-                    <td>
-                        <input type="number" class="score-input" value="${student.tf}" min="0" onchange="updateScoreDirectly(${student.id}, 'tf', this.value)">
-                    </td>
-                    <td>
-                        <input type="number" class="score-input" value="${student.tpc}" min="0" onchange="updateScoreDirectly(${student.id}, 'tpc', this.value)">
-                    </td>
+                    <td><input type="number" class="score-input" value="${student.ch}" min="0" onchange="updateScoreDirectly(${student.id}, 'ch', this.value)"></td>
+                    <td><input type="number" class="score-input" value="${student.tf}" min="0" onchange="updateScoreDirectly(${student.id}, 'tf', this.value)"></td>
+                    <td><input type="number" class="score-input" value="${student.tpc}" min="0" onchange="updateScoreDirectly(${student.id}, 'tpc', this.value)"></td>
                     <td style="color:var(--primary-neon); font-weight:bold; font-size:1.5rem;">${getTotal(student)}</td>
                 `;
                 tbody.appendChild(tr);
             });
         }
 
-        function saveBlogPost() {
+        window.saveBlogPost = function() {
             const titleInput = document.getElementById('new-post-title');
             const contentInput = document.getElementById('new-post-content');
             const imageInput = document.getElementById('new-post-image');
@@ -890,17 +979,15 @@
                 alert("Publicação adicionada com sucesso!");
             }
 
-            saveData();
-            renderBlogView();
-            renderAdminBlogList();
+            saveDataToFirestore();
 
             titleInput.value = '';
             contentInput.value = '';
             imageInput.value = '';
             youtubeInput.value = '';
-        }
+        };
 
-        function cancelEdit() {
+        window.cancelEdit = function() {
             editingPostId = null;
             document.getElementById('new-post-title').value = '';
             document.getElementById('new-post-content').value = '';
@@ -908,9 +995,9 @@
             document.getElementById('new-post-youtube').value = '';
             document.getElementById('btn-save-post').innerText = "PUBLICAR";
             document.getElementById('btn-cancel-edit').style.display = 'none';
-        }
+        };
 
-        function editBlogPost(id) {
+        window.editBlogPost = function(id) {
             const post = blogPosts.find(p => p.id === id);
             if (post) {
                 document.getElementById('new-post-title').value = post.title;
@@ -923,28 +1010,24 @@
                 document.getElementById('btn-cancel-edit').style.display = 'inline-block';
                 window.scrollTo({ top: document.querySelector('.admin-blog-form').offsetTop, behavior: 'smooth' });
             }
-        }
+        };
 
-        function deleteBlogPost(id) {
+        window.deleteBlogPost = function(id) {
             if (confirm("Tem a certeza que deseja apagar esta publicação? Esta ação não pode ser desfeita.")) {
                 blogPosts = blogPosts.filter(p => p.id !== id);
-                saveData();
-                renderBlogView();
-                renderAdminBlogList();
+                saveDataToFirestore();
             }
-        }
+        };
 
-        function togglePostVisibility(id) {
+        window.togglePostVisibility = function(id) {
             const post = blogPosts.find(p => p.id === id);
             if (post) {
                 post.isActive = !(post.isActive !== false);
-                saveData();
-                renderBlogView();
-                renderAdminBlogList();
+                saveDataToFirestore();
             }
-        }
+        };
 
-        function movePost(id, direction) {
+        window.movePost = function(id, direction) {
             const index = blogPosts.findIndex(p => p.id === id);
             if (index === -1) return;
 
@@ -958,10 +1041,8 @@
                 blogPosts[index - 1] = temp;
             }
 
-            saveData();
-            renderBlogView();
-            renderAdminBlogList();
-        }
+            saveDataToFirestore();
+        };
 
         function renderAdminBlogList() {
             const container = document.getElementById('admin-blog-list');
@@ -991,7 +1072,8 @@
             });
         }
 
-        document.addEventListener('DOMContentLoaded', initApp);
+        // Inicia a aplicação conectando-se ao Firebase
+        document.addEventListener('DOMContentLoaded', initFirebase);
 
     </script>
 </body>
