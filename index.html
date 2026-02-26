@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>História Quest - 7.º 4</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #2b0e1a;
+            --text-color: #e0e0e0;
+            --primary-neon: #ffcc00; 
+            --bar-bg: #4a4a4a;
+            --bar-border: #ffffff;
+            --bar-fill: #a2d149;
+            --panel-bg: rgba(0, 0, 0, 0.6);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'VT323', monospace;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Cabeçalho da Escola com SVG */
+        .school-header {
+            width: 100%;
+            background-color: #ffffff;
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 4px solid var(--primary-neon);
+        }
+
+        .school-logo-svg {
+            width: 150px;
+            height: 150px;
+        }
+
+        .school-title {
+            color: #111;
+            font-family: 'VT323', monospace;
+            font-size: 1.8rem;
+            margin: 15px 0 5px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .school-subtitle {
+            color: #555;
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            margin: 0;
+            text-align: center;
+        }
+
+        /* Navegação / Abas */
+        nav {
+            background-color: #1a0810;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 15px 0;
+            border-bottom: 4px solid var(--primary-neon);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            margin: 0 15px;
+            cursor: pointer;
+            padding: 10px;
+            text-transform: uppercase;
+            transition: color 0.3s;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-neon);
+            text-shadow: 0 0 10px var(--primary-neon);
+        }
+
+        /* Container Principal */
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            margin-top: 30px;
+            margin-bottom: 50px;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2 {
+            font-family: 'Press Start 2P', cursive;
+            text-align: center;
+            color: var(--primary-neon);
+            line-height: 1.5;
+        }
+
+        /* ABA DOS ALUNOS */
+        .student-card {
+            background: var(--panel-bg);
+            border: 2px solid #555;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .rank-badge {
+            color: var(--primary-neon);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1rem;
+        }
+
+        .pixel-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+        }
+
+        /* Coração preenchido com animação ao clicar */
+        .pixel-heart {
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .pixel-heart:active, .pixel-heart.beat {
+            animation: heartbeat 0.3s ease-in-out;
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+
+        .bar-wrapper {
+            flex-grow: 1;
+            height: 24px;
+            background-color: var(--bar-bg);
+            border: 4px solid var(--bar-border);
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background-color: var(--bar-fill);
+            width: 0%;
+            transition: width 0.8s ease-in-out, background-color 0.8s ease;
+        }
+
+        .total-xp {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Botão de Partilha Email */
+        .btn-share {
+            background: #444;
+            border: 2px solid #aaa;
+            color: white;
+            padding: 5px 10px;
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+            margin-left: 10px;
+        }
+
+        .btn-share:hover {
+            background: var(--primary-neon);
+            color: black;
+            border-color: var(--primary-neon);
+        }
+
+        .stats-breakdown {
+            display: flex;
+            gap: 20px;
+            font-size: 1.2rem;
+            color: #aaa;
+        }
+
+        /* ABA DO BLOG */
+        .blog-post {
+            background: var(--panel-bg);
+            border: 2px dashed var(--primary-neon);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .blog-date {
+            color: #ff5555;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem;
+            margin-bottom: 10px;
+        }
+
+        .blog-title {
+            font-size: 1.8rem;
+            margin: 0 0 10px 0;
+            color: white;
+        }
+
+        .blog-content {
+            font-size: 1.4rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        .blog-media {
+            width: 100%;
+            max-width: 100%;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 2px solid #555;
+            object-fit: cover;
+        }
+
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            margin-top: 20px;
+            border: 2px solid #555;
+            border-radius: 8px;
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* ABA DO PROFESSOR (BACKEND) */
+        #login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-top: 50px;
+        }
+
+        input[type="password"], input[type="text"], textarea {
+            font-family: 'VT323', monospace;
+            font-size: 1.5rem;
+            padding: 10px;
+            background: #111;
+            border: 2px solid var(--primary-neon);
+            color: white;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .score-input {
+            width: 50px;
+            text-align: center;
+            font-size: 1.3rem;
+            padding: 5px;
+            margin: 0 5px;
+            border: 2px solid #fff;
+            background: #222;
+            color: #fff;
+            font-family: 'VT323', monospace;
+        }
+
+        .score-input:focus {
+            border-color: var(--primary-neon);
+            outline: none;
+        }
+
+        button.action-btn {
+            background: #111;
+            border: 2px solid var(--primary-neon);
+            color: var(--primary-neon);
+            padding: 10px 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button.action-btn:hover {
+            background: var(--primary-neon);
+            color: black;
+        }
+
+        #teacher-dashboard {
+            display: none;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 1.3rem;
+            margin-bottom: 40px;
+            background: var(--panel-bg);
+        }
+
+        .admin-table th, .admin-table td {
+            border: 1px solid #444;
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        .admin-table th {
+            background: #1a0810;
+            color: var(--primary-neon);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem;
+        }
+
+        .admin-table .name-col {
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .admin-acronym {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-top: 6px;
+        }
+
+        .btn-mini {
+            background: #222;
+            border: 1px solid white;
+            color: white;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-minus { border-color: #ff4444; color: #ff4444; }
+        .btn-move { border-color: #ffcc00; color: #ffcc00; }
+        .btn-eye { border-color: #00ffff; color: #00ffff; }
+        .btn-eye.inactive { border-color: #666; color: #666; }
+
+        .admin-blog-form {
+            background: var(--panel-bg);
+            padding: 20px;
+            border: 2px solid #555;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .admin-blog-item {
+            background: #111;
+            border: 1px solid #444;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 4px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .admin-blog-item strong {
+            color: var(--primary-neon);
+        }
+        
+        .admin-blog-item.inactive-post strong {
+            color: #666;
+            text-decoration: line-through;
+        }
+
+        .post-controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        /* Rodapé do Sistema */
+        .app-footer {
+            width: 100%;
+            text-align: center;
+            padding: 20px;
+            background-color: #1a0810;
+            color: #888;
+            font-size: 1.1rem;
+            margin-top: auto;
+            border-top: 2px solid var(--primary-neon);
+        }
+
+        @media (max-width: 768px) {
+            .school-title { font-size: 1.4rem; }
+            .nav-btn { font-size: 0.6rem; margin: 0 5px; }
+            .pixel-bar-container { flex-wrap: wrap; }
+            .total-xp { text-align: left; margin-top: 5px; }
+            .stats-breakdown { flex-direction: column; gap: 5px; font-size: 1rem; }
+            .admin-table { display: block; overflow-x: auto; white-space: nowrap; }
+            .admin-blog-item { flex-direction: column; align-items: flex-start; }
+            .post-controls { width: 100%; justify-content: flex-end; }
+            .btn-share { margin-left: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Cabeçalho com o Logótipo desenhado em SVG -->
+    <header class="school-header">
+        <svg class="school-logo-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- Circulo exterior e mira -->
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#222" stroke-width="6"/>
+            <line x1="5" y1="60" x2="25" y2="60" stroke="#222" stroke-width="6"/>
+            <line x1="95" y1="60" x2="115" y2="60" stroke="#222" stroke-width="6"/>
+            <line x1="60" y1="5" x2="60" y2="25" stroke="#222" stroke-width="6"/>
+            <line x1="60" y1="95" x2="60" y2="115" stroke="#222" stroke-width="6"/>
+            
+            <!-- Cavaleiro Abstrato (Cor Dourada/Castanha) -->
+            <path d="M 50,85 Q 40,60 55,45 Q 65,30 75,50 Q 70,70 60,85 Z" fill="#9C6B30"/>
+            <path d="M 40,65 Q 30,55 35,45 Q 45,50 50,60 Z" fill="#9C6B30"/>
+            <circle cx="65" cy="35" r="7" fill="#9C6B30"/>
+        </svg>
+        <h2 class="school-title">AFONSO DE PAIVA</h2>
+        <p class="school-subtitle">AGRUPAMENTO DE ESCOLAS<br>CASTELO BRANCO</p>
+    </header>
+
+    <nav>
+        <button class="nav-btn active" onclick="switchTab('students')">Ranking</button>
+        <button class="nav-btn" onclick="switchTab('blog')">Blog</button>
+        <button class="nav-btn" onclick="switchTab('teacher')">Professor</button>
+    </nav>
+
+    <div class="container">
+        <!-- ABA DOS ALUNOS -->
+        <div id="students-tab" class="tab-content active">
+            <h2>LIDERANÇA DE XP</h2>
+            <div id="student-list-container">
+                <!-- Gerado por JS -->
+            </div>
+        </div>
+
+        <!-- ABA DO BLOG -->
+        <div id="blog-tab" class="tab-content">
+            <h2>MISSÕES E RESUMOS</h2>
+            <div id="blog-posts-container">
+                <!-- Gerado por JS -->
+            </div>
+        </div>
+
+        <!-- ABA DO PROFESSOR -->
+        <div id="teacher-tab" class="tab-content">
+            <div id="login-screen">
+                <h2>ACESSO RESTRITO</h2>
+                <p>Introduza a palavra-passe para gerir os pontos.</p>
+                <input type="password" id="teacher-pass" placeholder="Palavra-passe secreta">
+                <button class="action-btn" onclick="checkPassword()">ENTRAR</button>
+            </div>
+
+            <div id="teacher-dashboard">
+                <h2>PAINEL DE CONTROLO</h2>
+                <button class="action-btn" onclick="logout()" style="margin-bottom: 20px;">SAIR</button>
+                
+                <h3>Atribuir Pontos (Inserir Valor Direto)</h3>
+                <div style="overflow-x: auto;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>NOME</th>
+                                <th>CONHEC. HIST.</th>
+                                <th>FONTES</th>
+                                <th>TPC</th>
+                                <th>TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body">
+                            <!-- Gerado por JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Publicar no Blog</h3>
+                <div class="admin-blog-form">
+                    <input type="text" id="new-post-title" placeholder="Título da Publicação">
+                    <textarea id="new-post-content" rows="5" placeholder="Escreva o resumo ou atividade aqui..."></textarea>
+                    <input type="text" id="new-post-image" placeholder="URL da Imagem (Opcional)">
+                    <input type="text" id="new-post-youtube" placeholder="Link do YouTube (Opcional)">
+                    <button class="action-btn" id="btn-save-post" onclick="saveBlogPost()">PUBLICAR</button>
+                    <button class="action-btn danger-btn" id="btn-cancel-edit" onclick="cancelEdit()" style="display: none; border-color: #ff4444; color: #ff4444;">CANCELAR EDIÇÃO</button>
+                </div>
+
+                <div id="admin-blog-list-container" style="margin-top: 30px;">
+                    <h3>Gerir Publicações</h3>
+                    <div id="admin-blog-list">
+                        <!-- Gerado por JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer class="app-footer">
+        Desenvolvido por António Filho - História, com o Gemini - 2025/2026
+    </footer>
+
+    <script>
+        const initialStudents = [
+            { id: 1, name64: "QWZvbnNvJTIwQyVDMyVBOXNhciUyMENhbGRlaXJhJTIwUGFycmE=", acronym: "ACCP_🚀", ch: 0, tf: 0, tpc: 0 },
+            { id: 2, name64: "QWZvbnNvJTIwTHUlQzMlQURzJTIwUm9zZWlybw==", acronym: "ALR_⚽", ch: 0, tf: 0, tpc: 0 },
+            { id: 3, name64: "QmVybmFyZG8lMjBGaWd1ZWlyZWRvJTIwUGltZW50YQ==", acronym: "BFP_🔭", ch: 0, tf: 0, tpc: 0 },
+            { id: 4, name64: "Q2Fyb2xpbmElMjBNYXJpYSUyMFBpcmVzJTIwQWdvc3Rpbmhv", acronym: "CMPA_🎨", ch: 0, tf: 0, tpc: 0 },
+            { id: 5, name64: "RGlhbmElMjBDb3VjaGluaG8lMjBCYXJhdGE=", acronym: "DCB_🦋", ch: 0, tf: 0, tpc: 0 },
+            { id: 6, name64: "RHVhcnRlJTIwQmVsbyUyMERhbWklQzMlQTNvJTIwZG9zJTIwU2FudG9z", acronym: "DBDS_🦖", ch: 0, tf: 0, tpc: 0 },
+            { id: 7, name64: "RHVhcnRlJTIwTG9wZXMlMjBHb21lcw==", acronym: "DLG_🧩", ch: 0, tf: 0, tpc: 0 },
+            { id: 8, name64: "RWxpYW5hJTIwTWF0aWFzJTIwTGVtYQ==", acronym: "EML_🌻", ch: 0, tf: 0, tpc: 0 },
+            { id: 9, name64: "RW1hJTIwTWF0aWFzJTIwRG9taW5ndWVz", acronym: "EMD_🦉", ch: 0, tf: 0, tpc: 0 },
+            { id: 10, name64: "RnJhbmNpc2NvJTIwTWFyaWElMjBkb3MlMjBTYW50b3MlMjBDYXJkb3Nv", acronym: "FMSC_🛹", ch: 0, tf: 0, tpc: 0 },
+            { id: 11, name64: "R2FicmllbCUyMEFsZXhhbmRyZSUyMEplciVDMyVCMG5pbW8lMjBQaXJlcw==", acronym: "GAJP_🏀", ch: 0, tf: 0, tpc: 0 },
+            { id: 12, name64: "R2FicmllbCUyMEhlbnJpcXVlJTIwU291c2ElMjBTb2FyZXM=", acronym: "GHSS_🕹️", ch: 0, tf: 0, tpc: 0 },
+            { id: 13, name64: "R2FicmllbCUyMFRyaW5kYWRlJTIwTG9wZXM=", acronym: "GTL_🥁", ch: 0, tf: 0, tpc: 0 },
+            { id: 14, name64: "R3VpbGhlcm1lJTIwR29uJUMzJUE3YWx2ZXMlMjBTZWJhc3RpJUMzJUEzbw==", acronym: "GGS_🦁", ch: 0, tf: 0, tpc: 0 },
+            { id: 15, name64: "R3VzdGF2byUyMGRvJTIwQW1hcmFsJTIwQmFwdGlzdGElMjBDb3J0ZQ==", acronym: "GABC_🦊", ch: 0, tf: 0, tpc: 0 },
+            { id: 16, name64: "Sm8lQzMlQTNvJTIwU2FsYXZlc3NhJTIwU29hcmVzJTIwTXVuaXolMjBNaXJhbmRh", acronym: "JSSMM_🏎️", ch: 0, tf: 0, tpc: 0 },
+            { id: 17, name64: "TG91cmVuJUMzJUE3byUyME1hcnRpbnMlMjBkYSUyMFNpbHZhJTIwTWF0b3M=", acronym: "LMSM_🦅", ch: 0, tf: 0, tpc: 0 },
+            { id: 18, name64: "TWFkYWxlbmElMjBkZSUyMEFsbWVpZGElMjBCb2F2aWRhJTIwR29uJUMzJUE3YWx2ZXM=", acronym: "MABG_🌷", ch: 0, tf: 0, tpc: 0 },
+            { id: 19, name64: "TWFyZ2FyaWRhJTIwU2FsYXZlc3NhJTIwQ2FjaWxoYXM=", acronym: "MSC_📸", ch: 0, tf: 0, tpc: 0 },
+            { id: 20, name64: "TWFydGltJTIwTHUlQzMlQURzJTIwUHJhdGElMjBQaXJlcw==", acronym: "MLPP_🐅", ch: 0, tf: 0, tpc: 0 },
+            { id: 21, name64: "U29maWElMjBNYXJpYSUyMGRlJTIwT2xpdmVpcmElMjBMb3VyZW4lQzMlQTdvJTIwSnVzdGlubw==", acronym: "SMOLJ_🎶", ch: 0, tf: 0, tpc: 0 },
+            { id: 22, name64: "VGlhZ28lMjBNYW51ZWwlMjBSYW1vcyUyMEdhbWE=", acronym: "TMRG_🦕", ch: 0, tf: 0, tpc: 0 },
+            { id: 23, name64: "VG9tJUMzJUExcyUyMENvZWxobyUyMFNhbmNoZXM=", acronym: "TCS_🌍", ch: 0, tf: 0, tpc: 0 },
+            { id: 24, name64: "VG9tJUMzJUExcyUyMFJlaXMlMjBNb3VyYQ==", acronym: "TRM_🌋", ch: 0, tf: 0, tpc: 0 },
+            { id: 25, name64: "TGFyYSUyMExldCVDMyVBRGNpYSUyMFRlaXhlaXJhJTIwZGUlMjBTb3V6YQ==", acronym: "LLTS_🐼", ch: 0, tf: 0, tpc: 0 },
+            { id: 26, name64: "QW1teSUyME5pY29sZSUyMFNpbHZlaXJhJTIwUGF1bGlubw==", acronym: "ANSP_🐬", ch: 0, tf: 0, tpc: 0 }
+        ];
+
+        const initialPosts = [
+            {
+                id: 1,
+                date: new Date().toLocaleDateString('pt-PT'),
+                title: "Bem-vindos à Gamificação!",
+                content: "Iniciamos hoje o nosso sistema de pontos. Participem nas aulas, tratem bem as fontes históricas e não se esqueçam dos TPC. Boa sorte a todos os jogadores!",
+                isActive: true
+            }
+        ];
+
+        let students = [];
+        let blogPosts = [];
+        let isTeacher = false;
+        let editingPostId = null;
+
+        const TEACHER_BANANAS = "aGlzdG9yaWFANzQ=";
+
+        function initApp() {
+            const savedStudents = localStorage.getItem('hq_students');
+            
+            if (savedStudents) {
+                let parsedStudents = JSON.parse(savedStudents);
+                parsedStudents.forEach(student => {
+                    if (!student.acronym) {
+                        const originalInfo = initialStudents.find(s => s.id === student.id);
+                        if (originalInfo) {
+                            student.acronym = originalInfo.acronym;
+                        }
+                    }
+                    if (student.name) {
+                        const originalInfo = initialStudents.find(s => s.id === student.id);
+                        if (originalInfo) {
+                            student.name64 = originalInfo.name64;
+                        }
+                        delete student.name;
+                    }
+                });
+                students = parsedStudents;
+            } else {
+                students = JSON.parse(JSON.stringify(initialStudents));
+            }
+
+            const savedPosts = localStorage.getItem('hq_posts');
+            blogPosts = savedPosts ? JSON.parse(savedPosts) : JSON.parse(JSON.stringify(initialPosts));
+
+            renderStudentView();
+            renderBlogView();
+            renderTeacherTable();
+            renderAdminBlogList();
+        }
+
+        function saveData() {
+            localStorage.setItem('hq_students', JSON.stringify(students));
+            localStorage.setItem('hq_posts', JSON.stringify(blogPosts));
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            event.target.classList.add('active');
+
+            if(tabName === 'students') renderStudentView();
+        }
+
+        function getTotal(student) {
+            return student.ch + student.tf + student.tpc;
+        }
+
+        // Animação manual do coração para evitar spam de cliques
+        function animateHeart(element) {
+            element.classList.add('beat');
+            setTimeout(() => {
+                element.classList.remove('beat');
+            }, 300);
+        }
+
+        // Função para partilhar os resultados do aluno via email
+        function shareProgress(acronym, total) {
+            const subject = encodeURIComponent("O meu progresso no História Quest!");
+            const body = encodeURIComponent(`Olá!\n\nEu sou o/a ${acronym} e já alcancei ${total}% no História Quest da turma 7.º 4!\n\nContinua a acompanhar a minha jornada rumo à vitória nas aulas de História.`);
+            window.location.href = `mailto:?subject=${subject}&body=${body}`;
+        }
+
+        function renderStudentView() {
+            const container = document.getElementById('student-list-container');
+            container.innerHTML = '';
+
+            const sortedStudents = [...students].sort((a, b) => {
+                const totalA = getTotal(a);
+                const totalB = getTotal(b);
+                if (totalB !== totalA) return totalB - totalA;
+                return a.acronym.localeCompare(b.acronym);
+            });
+
+            sortedStudents.forEach((student, index) => {
+                const total = getTotal(student);
+                const percentage = Math.min(100, total);
+
+                let barColor = '#00ffff'; 
+                if (percentage <= 19) {
+                    barColor = '#ff3333'; 
+                } else if (percentage <= 49) {
+                    barColor = '#ff9900'; 
+                } else if (percentage <= 74) {
+                    barColor = '#ffcc00'; 
+                } else if (percentage <= 89) {
+                    barColor = '#99ff66'; 
+                }
+
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                
+                // SVG de Coração preenchido 
+                const heartSVG = `
+                <svg class="pixel-heart" viewBox="0 0 15 15" onclick="animateHeart(this)" title="Clica em mim!">
+                    <path fill="#ff3333" d="M4,2 h2 v1 h-2 M9,2 h2 v1 h-2 M3,3 h4 v1 h-4 M8,3 h4 v1 h-4 M2,4 h11 v3 h-11 M3,7 h9 v1 h-9 M4,8 h7 v1 h-7 M5,9 h5 v1 h-5 M6,10 h3 v1 h-3 M7,11 h1 v1 h-1" />
+                </svg>`;
+
+                card.innerHTML = `
+                    <div class="student-header">
+                        <div>
+                            <span class="rank-badge">#${index + 1}</span>
+                            <span>${student.acronym}</span>
+                        </div>
+                        <button class="btn-share" onclick="shareProgress('${student.acronym}', ${total})" title="Partilhar Progresso por Email">✉️ Partilhar</button>
+                    </div>
+                    
+                    <div class="pixel-bar-container">
+                        ${heartSVG}
+                        <div class="bar-wrapper">
+                            <div class="bar-fill" style="width: ${percentage}%; background-color: ${barColor};"></div>
+                        </div>
+                        <div class="total-xp">${total} %</div>
+                    </div>
+
+                    <div class="stats-breakdown">
+                        <span>História: ${student.ch}</span>
+                        <span>Fontes: ${student.tf}</span>
+                        <span>Missões: ${student.tpc}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function getYouTubeEmbedUrl(url) {
+            if (!url) return null;
+            let videoId = '';
+            try {
+                if (url.includes('youtu.be/')) {
+                    videoId = url.split('youtu.be/')[1].split('?')[0];
+                } else if (url.includes('youtube.com/watch')) {
+                    const urlParams = new URLSearchParams(new URL(url).search);
+                    videoId = urlParams.get('v');
+                } else if (url.includes('youtube.com/embed/')) {
+                    return url; 
+                }
+            } catch (e) {
+                return null;
+            }
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
+        }
+
+        function renderBlogView() {
+            const container = document.getElementById('blog-posts-container');
+            container.innerHTML = '';
+
+            blogPosts.slice().reverse()
+                .filter(post => post.isActive !== false)
+                .forEach(post => { 
+                const article = document.createElement('div');
+                article.className = 'blog-post';
+                
+                let mediaHtml = '';
+                
+                if (post.imageUrl) {
+                    mediaHtml += `<img src="${post.imageUrl}" alt="Imagem da publicação" class="blog-media">`;
+                }
+                
+                if (post.youtubeUrl) {
+                    const embedUrl = getYouTubeEmbedUrl(post.youtubeUrl);
+                    if (embedUrl) {
+                        mediaHtml += `<div class="video-container"><iframe src="${embedUrl}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+                    }
+                }
+
+                article.innerHTML = `
+                    <div class="blog-date">DATA: ${post.date}</div>
+                    <h3 class="blog-title">${post.title}</h3>
+                    <div class="blog-content">${post.content}</div>
+                    ${mediaHtml}
+                `;
+                container.appendChild(article);
+            });
+            
+            if (container.innerHTML === '') {
+                container.innerHTML = '<p style="text-align: center; color: #888;">Não existem publicações disponíveis no momento.</p>';
+            }
+        }
+
+        function checkPassword() {
+            const input = document.getElementById('teacher-pass').value;
+            if (btoa(input) === TEACHER_BANANAS) {
+                isTeacher = true;
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('teacher-dashboard').style.display = 'block';
+                document.getElementById('teacher-pass').value = '';
+                renderTeacherTable();
+            } else {
+                alert("Palavra-passe incorreta.");
+            }
+        }
+
+        function logout() {
+            isTeacher = false;
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('teacher-dashboard').style.display = 'none';
+        }
+
+        // Função nova para atualizar o score digitando diretamente
+        function updateScoreDirectly(id, category, value) {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                let parsedVal = parseInt(value, 10);
+                if (isNaN(parsedVal) || parsedVal < 0) {
+                    parsedVal = 0;
+                }
+                student[category] = parsedVal;
+                saveData();
+                renderTeacherTable(); 
+                renderStudentView(); 
+            }
+        }
+
+        function decodeStudentName(name64) {
+            try {
+                return decodeURIComponent(atob(name64));
+            } catch (e) {
+                return "Erro ao ler nome";
+            }
+        }
+
+        function renderTeacherTable() {
+            const tbody = document.getElementById('admin-table-body');
+            tbody.innerHTML = '';
+
+            const alphaStudents = [...students].sort((a, b) => {
+                const nameA = decodeStudentName(a.name64);
+                const nameB = decodeStudentName(b.name64);
+                return nameA.localeCompare(nameB);
+            });
+
+            alphaStudents.forEach(student => {
+                const decodedName = decodeStudentName(student.name64);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="name-col">
+                        ${decodedName}
+                        <div class="admin-acronym">${student.acronym}</div>
+                    </td>
+                    <td>
+                        <input type="number" class="score-input" value="${student.ch}" min="0" onchange="updateScoreDirectly(${student.id}, 'ch', this.value)">
+                    </td>
+                    <td>
+                        <input type="number" class="score-input" value="${student.tf}" min="0" onchange="updateScoreDirectly(${student.id}, 'tf', this.value)">
+                    </td>
+                    <td>
+                        <input type="number" class="score-input" value="${student.tpc}" min="0" onchange="updateScoreDirectly(${student.id}, 'tpc', this.value)">
+                    </td>
+                    <td style="color:var(--primary-neon); font-weight:bold; font-size:1.5rem;">${getTotal(student)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function saveBlogPost() {
+            const titleInput = document.getElementById('new-post-title');
+            const contentInput = document.getElementById('new-post-content');
+            const imageInput = document.getElementById('new-post-image');
+            const youtubeInput = document.getElementById('new-post-youtube');
+
+            if (!titleInput.value || !contentInput.value) {
+                alert("Por favor, preencha pelo menos o título e o conteúdo da publicação.");
+                return;
+            }
+
+            if (editingPostId) {
+                const postIndex = blogPosts.findIndex(p => p.id === editingPostId);
+                if (postIndex !== -1) {
+                    blogPosts[postIndex].title = titleInput.value;
+                    blogPosts[postIndex].content = contentInput.value;
+                    blogPosts[postIndex].imageUrl = imageInput.value.trim();
+                    blogPosts[postIndex].youtubeUrl = youtubeInput.value.trim();
+                }
+                editingPostId = null;
+                document.getElementById('btn-save-post').innerText = "PUBLICAR";
+                document.getElementById('btn-cancel-edit').style.display = 'none';
+                alert("Publicação atualizada com sucesso!");
+            } else {
+                const newPost = {
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString('pt-PT'),
+                    title: titleInput.value,
+                    content: contentInput.value,
+                    imageUrl: imageInput.value.trim(),
+                    youtubeUrl: youtubeInput.value.trim(),
+                    isActive: true
+                };
+                blogPosts.push(newPost);
+                alert("Publicação adicionada com sucesso!");
+            }
+
+            saveData();
+            renderBlogView();
+            renderAdminBlogList();
+
+            titleInput.value = '';
+            contentInput.value = '';
+            imageInput.value = '';
+            youtubeInput.value = '';
+        }
+
+        function cancelEdit() {
+            editingPostId = null;
+            document.getElementById('new-post-title').value = '';
+            document.getElementById('new-post-content').value = '';
+            document.getElementById('new-post-image').value = '';
+            document.getElementById('new-post-youtube').value = '';
+            document.getElementById('btn-save-post').innerText = "PUBLICAR";
+            document.getElementById('btn-cancel-edit').style.display = 'none';
+        }
+
+        function editBlogPost(id) {
+            const post = blogPosts.find(p => p.id === id);
+            if (post) {
+                document.getElementById('new-post-title').value = post.title;
+                document.getElementById('new-post-content').value = post.content;
+                document.getElementById('new-post-image').value = post.imageUrl || '';
+                document.getElementById('new-post-youtube').value = post.youtubeUrl || '';
+                
+                editingPostId = id;
+                document.getElementById('btn-save-post').innerText = "ATUALIZAR";
+                document.getElementById('btn-cancel-edit').style.display = 'inline-block';
+                window.scrollTo({ top: document.querySelector('.admin-blog-form').offsetTop, behavior: 'smooth' });
+            }
+        }
+
+        function deleteBlogPost(id) {
+            if (confirm("Tem a certeza que deseja apagar esta publicação? Esta ação não pode ser desfeita.")) {
+                blogPosts = blogPosts.filter(p => p.id !== id);
+                saveData();
+                renderBlogView();
+                renderAdminBlogList();
+            }
+        }
+
+        function togglePostVisibility(id) {
+            const post = blogPosts.find(p => p.id === id);
+            if (post) {
+                post.isActive = !(post.isActive !== false);
+                saveData();
+                renderBlogView();
+                renderAdminBlogList();
+            }
+        }
+
+        function movePost(id, direction) {
+            const index = blogPosts.findIndex(p => p.id === id);
+            if (index === -1) return;
+
+            if (direction === 'up' && index < blogPosts.length - 1) {
+                const temp = blogPosts[index];
+                blogPosts[index] = blogPosts[index + 1];
+                blogPosts[index + 1] = temp;
+            } else if (direction === 'down' && index > 0) {
+                const temp = blogPosts[index];
+                blogPosts[index] = blogPosts[index - 1];
+                blogPosts[index - 1] = temp;
+            }
+
+            saveData();
+            renderBlogView();
+            renderAdminBlogList();
+        }
+
+        function renderAdminBlogList() {
+            const container = document.getElementById('admin-blog-list');
+            container.innerHTML = '';
+            
+            const reversedPosts = blogPosts.slice().reverse();
+            
+            reversedPosts.forEach((post, i) => {
+                const isActive = post.isActive !== false;
+                const div = document.createElement('div');
+                div.className = `admin-blog-item ${!isActive ? 'inactive-post' : ''}`;
+                
+                div.innerHTML = `
+                    <span style="flex-grow: 1; padding-right: 10px;">
+                        <strong>${post.title}</strong> <span style="font-size: 0.8em; color: #888;">(${post.date})</span>
+                        ${!isActive ? '<span style="color: #ff4444; font-size: 0.7em; margin-left: 10px;">[OCULTO]</span>' : ''}
+                    </span>
+                    <div class="post-controls">
+                        <button class="btn-mini btn-move" title="Mover para cima no blog" onclick="movePost(${post.id}, 'up')" ${i === 0 ? 'disabled style="opacity:0.3"' : ''}>↑</button>
+                        <button class="btn-mini btn-move" title="Mover para baixo no blog" onclick="movePost(${post.id}, 'down')" ${i === reversedPosts.length - 1 ? 'disabled style="opacity:0.3"' : ''}>↓</button>
+                        <button class="btn-mini btn-eye ${!isActive ? 'inactive' : ''}" title="Alternar visibilidade" onclick="togglePostVisibility(${post.id})">👁</button>
+                        <button class="btn-mini" style="background: #333;" title="Editar" onclick="editBlogPost(${post.id})">✎</button>
+                        <button class="btn-mini btn-minus" title="Apagar" onclick="deleteBlogPost(${post.id})">X</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
